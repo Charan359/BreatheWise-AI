@@ -49,14 +49,16 @@ export const AdvancedAnalyticsPage: React.FC = () => {
   const loadAnalytics = useCallback(async () => {
     setLoading(true);
     try {
-      const [aqRes, insRes] = await Promise.all([
+      const [aqResult, insResult] = await Promise.allSettled([
         fetchAirQualityAnalytics(selectedLocation, range),
         fetchAdvancedInsights(selectedLocation.city, range),
       ]);
-      setAnalytics(aqRes);
-      setInsights(insRes);
-    } catch {
-      // handled gracefully
+      if (aqResult.status === 'fulfilled') {
+        setAnalytics(aqResult.value);
+      }
+      if (insResult.status === 'fulfilled') {
+        setInsights(insResult.value);
+      }
     } finally {
       setLoading(false);
     }
