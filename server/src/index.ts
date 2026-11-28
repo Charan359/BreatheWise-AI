@@ -37,13 +37,21 @@ const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
+const isAllowedPreviewOrigin = (origin: string): boolean =>
+  /^https:\/\/breath(e)?-?wise[a-z0-9-]*\.vercel\.app$/i.test(origin);
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      const normalized = origin.trim().replace(/\/+$/, '');
+      if (allowedOrigins.includes(normalized) || isAllowedPreviewOrigin(normalized)) {
         callback(null, true);
       } else {
-        callback(new Error('CORS origin not allowed'));
+        callback(null, false);
       }
     },
     credentials: true,
