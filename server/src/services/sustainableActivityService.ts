@@ -88,7 +88,7 @@ function ensureStore(userId: string): ActivityRecord[] {
   return memActivities.get(key)!;
 }
 
-export function validateCreateActivity(input: any): {
+export function validateCreateActivity(input: unknown): {
   valid: boolean;
   errors: string[];
   sanitized?: CreateActivityInput;
@@ -98,18 +98,21 @@ export function validateCreateActivity(input: any): {
     return { valid: false, errors: ['Request body must be a JSON object.'] };
   }
 
-  if (!isValidTransportMode(input.activityType) || input.activityType === 'car_petrol') {
+  const body = input as Record<string, unknown>;
+  const activityType = typeof body.activityType === 'string' ? body.activityType : '';
+
+  if (!isValidTransportMode(activityType) || activityType === 'car_petrol') {
     errors.push(
       'activityType must be one of: metro_transit, bus, ev_cab, carpool, cycling, walking.'
     );
   }
 
-  const dist = Number(input.distanceKm);
+  const dist = Number(body.distanceKm);
   if (!Number.isFinite(dist) || dist < 0.1 || dist > 500) {
     errors.push('distanceKm must be a number between 0.1 and 500 km.');
   }
 
-  const dateStr = typeof input.activityDate === 'string' ? input.activityDate.trim() : '';
+  const dateStr = typeof body.activityDate === 'string' ? body.activityDate.trim() : '';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
     errors.push('activityDate must be a valid YYYY-MM-DD date.');
   }
@@ -122,15 +125,15 @@ export function validateCreateActivity(input: any): {
     valid: true,
     errors: [],
     sanitized: {
-      activityType: input.activityType,
+      activityType: activityType as CreateActivityInput['activityType'],
       distanceKm: Math.round(dist * 100) / 100,
       activityDate: dateStr,
-      notes: typeof input.notes === 'string' ? input.notes.trim().slice(0, 160) : '',
+      notes: typeof body.notes === 'string' ? body.notes.trim().slice(0, 160) : '',
     },
   };
 }
 
-export function validateUpdateActivity(input: any): {
+export function validateUpdateActivity(input: unknown): {
   valid: boolean;
   errors: string[];
   sanitized?: UpdateActivityInput;
@@ -140,20 +143,22 @@ export function validateUpdateActivity(input: any): {
     return { valid: false, errors: ['Request body must be a JSON object.'] };
   }
 
+  const body = input as Record<string, unknown>;
   const sanitized: UpdateActivityInput = {};
 
-  if (input.activityType !== undefined) {
-    if (!isValidTransportMode(input.activityType) || input.activityType === 'car_petrol') {
+  if (body.activityType !== undefined) {
+    const activityType = typeof body.activityType === 'string' ? body.activityType : '';
+    if (!isValidTransportMode(activityType) || activityType === 'car_petrol') {
       errors.push(
         'activityType must be one of: metro_transit, bus, ev_cab, carpool, cycling, walking.'
       );
     } else {
-      sanitized.activityType = input.activityType;
+      sanitized.activityType = activityType as UpdateActivityInput['activityType'];
     }
   }
 
-  if (input.distanceKm !== undefined) {
-    const dist = Number(input.distanceKm);
+  if (body.distanceKm !== undefined) {
+    const dist = Number(body.distanceKm);
     if (!Number.isFinite(dist) || dist < 0.1 || dist > 500) {
       errors.push('distanceKm must be between 0.1 and 500 km.');
     } else {
@@ -161,8 +166,8 @@ export function validateUpdateActivity(input: any): {
     }
   }
 
-  if (input.activityDate !== undefined) {
-    const dateStr = typeof input.activityDate === 'string' ? input.activityDate.trim() : '';
+  if (body.activityDate !== undefined) {
+    const dateStr = typeof body.activityDate === 'string' ? body.activityDate.trim() : '';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
       errors.push('activityDate must be a valid YYYY-MM-DD date.');
     } else {
@@ -170,8 +175,8 @@ export function validateUpdateActivity(input: any): {
     }
   }
 
-  if (input.notes !== undefined) {
-    sanitized.notes = typeof input.notes === 'string' ? input.notes.trim().slice(0, 160) : '';
+  if (body.notes !== undefined) {
+    sanitized.notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 160) : '';
   }
 
   if (errors.length > 0) {

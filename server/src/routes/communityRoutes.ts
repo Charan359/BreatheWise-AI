@@ -63,9 +63,13 @@ router.patch('/reports/:id/status', communityLimiter, async (req: Request, res: 
       });
     }
     return res.json({ report: updated });
-  } catch (err: any) {
+  } catch (err: unknown) {
     return res.status(400).json({
-      error: { code: 'INVALID_STATUS', message: err?.message || 'Invalid status.', retryable: false },
+      error: {
+        code: 'INVALID_STATUS',
+        message: err instanceof Error ? err.message : 'Invalid status.',
+        retryable: false,
+      },
     });
   }
 });

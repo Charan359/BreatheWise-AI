@@ -162,8 +162,8 @@ export const IndoorAirCoachPage: React.FC = () => {
         preferences: schedulePreferences,
       });
       setGuidance(res);
-    } catch (err: any) {
-      setError(err?.message || 'Unable to retrieve indoor guidance.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to retrieve indoor guidance.');
     } finally {
       setLoading(false);
     }

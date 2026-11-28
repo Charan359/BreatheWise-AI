@@ -6,7 +6,7 @@ import {
   LocationCoordinates,
 } from '../types';
 
-const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:5000/api';
+import { API_BASE as API_BASE_URL, getErrorMessage } from './apiClient';
 
 interface ClientCacheEntry<T> {
   data: T;
@@ -51,7 +51,7 @@ async function fetchJson<T>(url: string): Promise<T> {
     }
 
     return json as T;
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof AirQualityClientException) {
       throw err;
     }
@@ -60,7 +60,7 @@ async function fetchJson<T>(url: string): Promise<T> {
       message:
         'Unable to reach the BreatheWise AI backend server. Ensure the backend is running on port 5000.',
       retryable: true,
-      details: err?.message,
+      details: getErrorMessage(err, 'Network request failed'),
     });
   }
 }

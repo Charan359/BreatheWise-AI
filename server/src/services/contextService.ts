@@ -69,7 +69,7 @@ export async function gatherGroundedContext(params: {
       householdMembers,
       preferences,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       location,
       airQualityAvailable: false,
@@ -78,7 +78,7 @@ export async function gatherGroundedContext(params: {
       history24h: [],
       householdMembers,
       preferences,
-      contextError: err?.message || 'Unable to retrieve air quality data from upstream service.',
+      contextError: err instanceof Error ? err.message : 'Unable to retrieve air quality data from upstream service.',
     };
   }
 }

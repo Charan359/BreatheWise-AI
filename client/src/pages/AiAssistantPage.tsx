@@ -169,8 +169,8 @@ export const AiAssistantPage: React.FC = () => {
 
       setMessages((prev) => [...prev, aiMsg]);
       await loadConversations();
-    } catch (err: any) {
-      setError(err?.message || 'Unable to reach BreatheWise AI service.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to reach BreatheWise AI service.');
       setLastFailedPrompt(text);
     } finally {
       setIsSending(false);

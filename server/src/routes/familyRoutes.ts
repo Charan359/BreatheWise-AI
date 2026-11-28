@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { getErrorMessage } from '../middleware/errorHandler';
 import { rateLimit } from '../middleware/rateLimit';
 import { gatherGroundedContext } from '../services/contextService';
 import { GeminiServiceError } from '../services/geminiService';
@@ -45,11 +46,11 @@ router.post('/members', familyLimiter, async (req: Request, res: Response) => {
     const member = await addFamilyMember(sessionId, validation.sanitized);
     const members = await listFamilyMembers(sessionId);
     return res.status(201).json({ member, members });
-  } catch (err: any) {
+  } catch (err: unknown) {
     return res.status(400).json({
       error: {
         code: 'FAMILY_LIMIT_OR_ERROR',
-        message: err?.message || 'Unable to add family member.',
+        message: getErrorMessage(err, 'Unable to add family member.'),
         retryable: false,
       },
     });
@@ -133,7 +134,7 @@ router.get('/recommendations', familyLimiter, async (req: Request, res: Response
 
     const result = await generatePersonalizedRecommendations(ctx);
     return res.json(result);
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof GeminiServiceError) {
       return res.status(err.code === 'GEMINI_RATE_LIMITED' ? 429 : 502).json({
         error: { code: err.code, message: err.message, retryable: err.retryable },
@@ -142,7 +143,7 @@ router.get('/recommendations', familyLimiter, async (req: Request, res: Response
     return res.status(500).json({
       error: {
         code: 'FAMILY_RECOMMENDATIONS_ERROR',
-        message: err?.message || 'Failed to generate family recommendations.',
+        message: getErrorMessage(err, 'Failed to generate family recommendations.'),
         retryable: true,
       },
     });
@@ -170,7 +171,7 @@ router.post('/daily-plan', familyLimiter, async (req: Request, res: Response) =>
 
     const plan = await generateFamilyDailyPlan(members, ctx);
     return res.json(plan);
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof GeminiServiceError) {
       return res.status(err.code === 'GEMINI_RATE_LIMITED' ? 429 : 502).json({
         error: { code: err.code, message: err.message, retryable: err.retryable },
@@ -179,7 +180,7 @@ router.post('/daily-plan', familyLimiter, async (req: Request, res: Response) =>
     return res.status(500).json({
       error: {
         code: 'FAMILY_PLAN_ERROR',
-        message: err?.message || 'Failed to generate family daily safety plan.',
+        message: getErrorMessage(err, 'Failed to generate family daily safety plan.'),
         retryable: true,
       },
     });

@@ -93,8 +93,8 @@ export const SmartCommutePage: React.FC = () => {
           location: selectedLocation,
         });
         setRecs(recRes);
-      } catch (err: any) {
-        setError(err?.message || 'Unable to compute commute routes right now.');
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Unable to compute commute routes right now.');
       } finally {
         setLoading(false);
       }

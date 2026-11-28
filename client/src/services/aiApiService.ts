@@ -10,19 +10,13 @@ import {
   UserSchedulePreferences,
 } from '../types';
 
-const API_BASE = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:5000/api';
+import { API_BASE, requestJson } from './apiClient';
 
 async function postJson<T>(path: string, body: Record<string, unknown>): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  return requestJson<T>(`${API_BASE}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  const json = await res.json();
-  if (!res.ok) {
-    throw new Error(json?.error?.message || json?.message || `AI service error (${res.status})`);
-  }
-  return json as T;
 }
 
 export async function fetchAiHealth(): Promise<{
@@ -31,8 +25,7 @@ export async function fetchAiHealth(): Promise<{
   model: string;
   mode: string;
 }> {
-  const res = await fetch(`${API_BASE}/ai/health`);
-  return res.json();
+  return requestJson(`${API_BASE}/ai/health`);
 }
 
 export async function sendAiChat(params: {
@@ -71,19 +64,21 @@ export async function fetchAiIndoorGuidance(params: {
 }
 
 export async function fetchAiConversations(): Promise<AIConversationSummary[]> {
-  const res = await fetch(`${API_BASE}/ai/conversations`);
-  const json = await res.json();
+  const json = await requestJson<{ conversations?: AIConversationSummary[] }>(
+    `${API_BASE}/ai/conversations`
+  );
   return json.conversations || [];
 }
 
 export async function fetchConversationMessages(conversationId: string): Promise<AIMessageRecord[]> {
-  const res = await fetch(`${API_BASE}/ai/conversations/${encodeURIComponent(conversationId)}`);
-  const json = await res.json();
+  const json = await requestJson<{ messages?: AIMessageRecord[] }>(
+    `${API_BASE}/ai/conversations/${encodeURIComponent(conversationId)}`
+  );
   return json.messages || [];
 }
 
 export async function deleteAiConversation(conversationId: string): Promise<void> {
-  await fetch(`${API_BASE}/ai/conversations/${encodeURIComponent(conversationId)}`, {
+  await requestJson<void>(`${API_BASE}/ai/conversations/${encodeURIComponent(conversationId)}`, {
     method: 'DELETE',
   });
 }

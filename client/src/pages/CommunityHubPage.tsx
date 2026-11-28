@@ -129,8 +129,8 @@ export const CommunityHubPage: React.FC = () => {
         'Observation submitted as an Unverified Observation (approximate location used for privacy).'
       );
       await loadHubData();
-    } catch (err: any) {
-      setFormError(err?.message || 'Unable to submit community observation.');
+    } catch (err: unknown) {
+      setFormError(err instanceof Error ? err.message : 'Unable to submit community observation.');
     } finally {
       setSubmitting(false);
     }

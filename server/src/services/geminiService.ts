@@ -1,5 +1,22 @@
 import { GoogleGenAI } from '@google/genai';
 import { getGeminiConfig } from '../config/geminiConfig';
+import { getErrorMessage } from '../middleware/errorHandler';
+
+interface GeminiRestResponse {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{ text?: string }>;
+    };
+  }>;
+}
+
+interface GroqChatResponse {
+  choices?: Array<{
+    message?: {
+      content?: string;
+    };
+  }>;
+}
 
 export class GeminiServiceError extends Error {
   code: 'GEMINI_NOT_CONFIGURED' | 'GEMINI_TIMEOUT' | 'GEMINI_RATE_LIMITED' | 'GEMINI_INVALID_JSON' | 'GEMINI_API_ERROR';
@@ -55,7 +72,7 @@ async function callGeminiRestFallback<T>(
     throw new Error(`Gemini REST HTTP ${res.status}: ${errText.slice(0, 200)}`);
   }
 
-  const json = (await res.json()) as any;
+  const json = (await res.json()) as GeminiRestResponse;
   const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text || !String(text).trim()) {
     throw new Error('Gemini REST returned empty text');
@@ -94,7 +111,7 @@ async function callGroqJson<T>(
     throw new Error(`Groq HTTP ${res.status}: ${errText.slice(0, 200)}`);
   }
 
-  const json = (await res.json()) as any;
+  const json = (await res.json()) as GroqChatResponse;
   const text = json?.choices?.[0]?.message?.content;
   if (!text || !String(text).trim()) {
     throw new Error('Groq returned empty content');
@@ -159,7 +176,7 @@ export async function generateGeminiJson<T>(
       const cleaned = stripMarkdownJsonFence(text);
       const parsed = JSON.parse(cleaned) as T;
       return { data: parsed, model: config.model };
-    } catch (sdkErr: any) {
+    } catch (sdkErr: unknown) {
       // Try direct REST endpoint with X-goog-api-key header before falling back
       try {
         return await callGeminiRestFallback<T>(
@@ -169,19 +186,19 @@ export async function generateGeminiJson<T>(
           userPrompt,
           config.timeoutMs
         );
-      } catch (restErr: any) {
+      } catch (restErr: unknown) {
         if (groqKey) {
           try {
             return await callGroqJson<T>(groqKey, systemInstruction, userPrompt, config.timeoutMs);
-          } catch (groqErr: any) {
-            console.warn('[AI] Groq fallback also failed:', groqErr?.message || groqErr);
+          } catch (groqErr: unknown) {
+            console.warn('[AI] Groq fallback also failed:', getErrorMessage(groqErr, 'Groq error'));
           }
         }
 
         if (sdkErr instanceof GeminiServiceError) {
           throw sdkErr;
         }
-        const msg = String(restErr?.message || sdkErr?.message || 'Unknown Gemini error');
+        const msg = getErrorMessage(restErr, getErrorMessage(sdkErr, 'Unknown Gemini error'));
         if (msg.toLowerCase().includes('quota') || msg.toLowerCase().includes('rate limit') || msg.includes('429')) {
           throw new GeminiServiceError(
             'GEMINI_RATE_LIMITED',

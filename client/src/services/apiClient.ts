@@ -3,6 +3,15 @@ export const API_BASE =
   'http://localhost:5000/api';
 
 /**
+ * Safely extract a human-readable error message from an unknown caught value.
+ */
+export function getErrorMessage(err: unknown, fallback = 'Unexpected error'): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'string' && err.trim()) return err;
+  return fallback;
+}
+
+/**
  * Shared JSON fetch wrapper with AbortController timeout and uniform error parsing.
  */
 export async function requestJson<T>(

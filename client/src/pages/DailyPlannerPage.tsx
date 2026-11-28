@@ -44,8 +44,8 @@ export const DailyPlannerPage: React.FC = () => {
       });
       setPlan(res);
       setItems(res.items);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to generate personalized daily plan.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to generate personalized daily plan.');
     } finally {
       setLoading(false);
     }

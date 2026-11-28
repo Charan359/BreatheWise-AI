@@ -121,7 +121,7 @@ const SEED_REPORTS: CommunityReportRecord[] = [
 
 const memReports: CommunityReportRecord[] = [...SEED_REPORTS];
 
-export function validateCommunityReportInput(input: any): {
+export function validateCommunityReportInput(input: unknown): {
   valid: boolean;
   errors: string[];
   sanitized?: {
@@ -140,37 +140,38 @@ export function validateCommunityReportInput(input: any): {
     return { valid: false, errors: ['Request body must be a JSON object.'] };
   }
 
-  const reportCategory = input.reportCategory;
+  const body = input as Record<string, unknown>;
+  const reportCategory = body.reportCategory as ReportCategory;
   if (!VALID_CATEGORIES.includes(reportCategory)) {
     errors.push(`reportCategory must be one of: ${VALID_CATEGORIES.join(', ')}`);
   }
 
-  const description = typeof input.description === 'string' ? input.description.trim() : '';
+  const description = typeof body.description === 'string' ? body.description.trim() : '';
   if (description.length < 8 || description.length > 350) {
     errors.push('description must be between 8 and 350 characters.');
   }
 
-  const city = typeof input.city === 'string' && input.city.trim() ? input.city.trim() : 'Bengaluru';
+  const city = typeof body.city === 'string' && body.city.trim() ? body.city.trim() : 'Bengaluru';
   const matchedCity = BUILTIN_LOCATIONS.find((l) => l.city.toLowerCase() === city.toLowerCase());
   const baseLat = matchedCity?.latitude ?? 12.97;
   const baseLng = matchedCity?.longitude ?? 77.59;
 
   const areaLabel =
-    typeof input.areaLabel === 'string' && input.areaLabel.trim()
-      ? input.areaLabel.trim().slice(0, 60)
+    typeof body.areaLabel === 'string' && body.areaLabel.trim()
+      ? body.areaLabel.trim().slice(0, 60)
       : `${city} Neighborhood (Approx.)`;
 
-  const rawLat = typeof input.latitude === 'number' && Number.isFinite(input.latitude) ? input.latitude : baseLat;
-  const rawLng = typeof input.longitude === 'number' && Number.isFinite(input.longitude) ? input.longitude : baseLng;
+  const rawLat = typeof body.latitude === 'number' && Number.isFinite(body.latitude) ? body.latitude : baseLat;
+  const rawLng = typeof body.longitude === 'number' && Number.isFinite(body.longitude) ? body.longitude : baseLng;
 
   const displayAlias =
-    typeof input.displayAlias === 'string' && input.displayAlias.trim()
-      ? input.displayAlias.trim().slice(0, 30)
+    typeof body.displayAlias === 'string' && body.displayAlias.trim()
+      ? body.displayAlias.trim().slice(0, 30)
       : 'CommunityMember';
 
   const optionalImage =
-    typeof input.optionalImage === 'string' && input.optionalImage.trim().length <= 500000
-      ? input.optionalImage.trim()
+    typeof body.optionalImage === 'string' && body.optionalImage.trim().length <= 500000
+      ? body.optionalImage.trim()
       : '';
 
   if (errors.length > 0) {

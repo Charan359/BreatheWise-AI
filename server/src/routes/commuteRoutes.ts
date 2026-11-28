@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { getErrorMessage } from '../middleware/errorHandler';
 import { rateLimit } from '../middleware/rateLimit';
 import { gatherGroundedContext } from '../services/contextService';
 import { GeminiServiceError } from '../services/geminiService';
@@ -37,11 +38,11 @@ router.post('/plan', commuteLimiter, async (req: Request, res: Response) => {
     });
 
     return res.json(result);
-  } catch (err: any) {
+  } catch (err: unknown) {
     return res.status(500).json({
       error: {
         code: 'COMMUTE_PLAN_ERROR',
-        message: err?.message || 'Unable to compute commute route.',
+        message: getErrorMessage(err, 'Unable to compute commute route.'),
         retryable: true,
       },
     });
@@ -69,11 +70,11 @@ router.post('/compare', commuteLimiter, async (req: Request, res: Response) => {
     });
 
     return res.json(comparison);
-  } catch (err: any) {
+  } catch (err: unknown) {
     return res.status(500).json({
       error: {
         code: 'COMMUTE_COMPARE_ERROR',
-        message: err?.message || 'Unable to compare commute modes.',
+        message: getErrorMessage(err, 'Unable to compare commute modes.'),
         retryable: true,
       },
     });
@@ -105,7 +106,7 @@ router.post('/recommendations', commuteLimiter, async (req: Request, res: Respon
     });
 
     return res.json(recs);
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof GeminiServiceError) {
       return res.status(err.code === 'GEMINI_RATE_LIMITED' ? 429 : 502).json({
         error: { code: err.code, message: err.message, retryable: err.retryable },
@@ -114,7 +115,7 @@ router.post('/recommendations', commuteLimiter, async (req: Request, res: Respon
     return res.status(500).json({
       error: {
         code: 'COMMUTE_RECOMMENDATIONS_ERROR',
-        message: err?.message || 'Failed to generate commute recommendations.',
+        message: getErrorMessage(err, 'Failed to generate commute recommendations.'),
         retryable: true,
       },
     });

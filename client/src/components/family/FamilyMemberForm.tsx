@@ -80,8 +80,8 @@ export const FamilyMemberForm: React.FC<FamilyMemberFormProps> = ({
         hasRespiratorySensitivity,
         notes: notes.trim(),
       });
-    } catch (err: any) {
-      setError(err?.message || 'Unable to save household member.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to save household member.');
     }
   };
 

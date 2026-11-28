@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { getGeminiConfig, isGeminiConfigured } from '../config/geminiConfig';
+import { getErrorMessage } from '../middleware/errorHandler';
 import {
   appendMessage,
   deleteConversationById,
@@ -331,7 +332,7 @@ export async function postAiChat(req: Request, res: Response) {
       conversationId: activeConvId,
       response: structured,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof GeminiServiceError) {
       const status = err.code === 'GEMINI_RATE_LIMITED' ? 429 : err.code === 'GEMINI_TIMEOUT' ? 504 : 502;
       return res.status(status).json({
@@ -345,7 +346,7 @@ export async function postAiChat(req: Request, res: Response) {
     return res.status(500).json({
       error: {
         code: 'AI_INTERNAL_ERROR',
-        message: err?.message || 'Unexpected error processing AI chat request.',
+        message: getErrorMessage(err, 'Unexpected error processing AI chat request.'),
         retryable: true,
       },
     });
@@ -363,14 +364,18 @@ export async function postAiRecommendations(req: Request, res: Response) {
     });
     const result = await generatePersonalizedRecommendations(ctx);
     return res.json(result);
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof GeminiServiceError) {
       return res.status(err.code === 'GEMINI_RATE_LIMITED' ? 429 : 502).json({
         error: { code: err.code, message: err.message, retryable: err.retryable },
       });
     }
     return res.status(500).json({
-      error: { code: 'AI_INTERNAL_ERROR', message: err?.message || 'Failed to generate recommendations.', retryable: true },
+      error: {
+        code: 'AI_INTERNAL_ERROR',
+        message: getErrorMessage(err, 'Failed to generate recommendations.'),
+        retryable: true,
+      },
     });
   }
 }
@@ -386,14 +391,18 @@ export async function postAiDailyPlan(req: Request, res: Response) {
     });
     const plan = await generatePersonalizedDailyPlan(ctx, sessionId);
     return res.json(plan);
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof GeminiServiceError) {
       return res.status(err.code === 'GEMINI_RATE_LIMITED' ? 429 : 502).json({
         error: { code: err.code, message: err.message, retryable: err.retryable },
       });
     }
     return res.status(500).json({
-      error: { code: 'AI_INTERNAL_ERROR', message: err?.message || 'Failed to generate daily plan.', retryable: true },
+      error: {
+        code: 'AI_INTERNAL_ERROR',
+        message: getErrorMessage(err, 'Failed to generate daily plan.'),
+        retryable: true,
+      },
     });
   }
 }
@@ -450,14 +459,18 @@ export async function postAiIndoorGuidance(req: Request, res: Response) {
     };
 
     return res.json(response);
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof GeminiServiceError) {
       return res.status(err.code === 'GEMINI_RATE_LIMITED' ? 429 : 502).json({
         error: { code: err.code, message: err.message, retryable: err.retryable },
       });
     }
     return res.status(500).json({
-      error: { code: 'AI_INTERNAL_ERROR', message: err?.message || 'Failed to generate indoor guidance.', retryable: true },
+      error: {
+        code: 'AI_INTERNAL_ERROR',
+        message: getErrorMessage(err, 'Failed to generate indoor guidance.'),
+        retryable: true,
+      },
     });
   }
 }

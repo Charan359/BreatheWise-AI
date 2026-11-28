@@ -175,8 +175,8 @@ export const FamilySafetyPage: React.FC = () => {
       setFormOpen(false);
       setEditingMember(null);
       await loadRecommendationsAndPlan();
-    } catch (err: any) {
-      setActionError(err?.message || 'Unable to save household member.');
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : 'Unable to save household member.');
       throw err;
     } finally {
       setSavingMember(false);
@@ -189,8 +189,8 @@ export const FamilySafetyPage: React.FC = () => {
       const res = await deleteFamilyMemberApi(member.id);
       syncContext(res.members);
       await loadRecommendationsAndPlan();
-    } catch (err: any) {
-      setActionError(err?.message || 'Unable to remove household member.');
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : 'Unable to remove household member.');
     }
   };
 

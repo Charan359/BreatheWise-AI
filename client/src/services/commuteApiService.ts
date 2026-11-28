@@ -10,19 +10,7 @@ import {
   WeeklyImpactResponse,
 } from '../types';
 
-const API_BASE = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:5000/api';
-
-async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
-  const json = await res.json();
-  if (!res.ok) {
-    throw new Error(json?.error?.message || json?.message || `Request failed (${res.status})`);
-  }
-  return json as T;
-}
+import { API_BASE, requestJson } from './apiClient';
 
 export async function planCommuteApi(params: {
   origin: string;

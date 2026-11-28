@@ -33,9 +33,13 @@ router.post('/:id/join', challengeLimiter, async (req: Request, res: Response) =
   try {
     const progress = await joinChallenge(getUserId(req), challengeId);
     return res.json({ joined: true, challengeId, challenges: progress });
-  } catch (err: any) {
+  } catch (err: unknown) {
     return res.status(404).json({
-      error: { code: 'NOT_FOUND', message: err?.message || 'Challenge not found.', retryable: false },
+      error: {
+        code: 'NOT_FOUND',
+        message: err instanceof Error ? err.message : 'Challenge not found.',
+        retryable: false,
+      },
     });
   }
 });

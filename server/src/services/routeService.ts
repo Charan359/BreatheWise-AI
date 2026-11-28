@@ -91,12 +91,18 @@ export async function resolvePlacePoint(
       )}&key=${encodeURIComponent(geocodingKey)}`;
       const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
       if (res.ok) {
-        const json = (await res.json()) as any;
+        interface GeocodePointResponse {
+          results?: Array<{
+            formatted_address?: string;
+            geometry?: { location?: { lat?: number; lng?: number } };
+          }>;
+        }
+        const json = (await res.json()) as GeocodePointResponse;
         const first = json?.results?.[0];
         const loc = first?.geometry?.location;
         if (typeof loc?.lat === 'number' && typeof loc?.lng === 'number') {
           return {
-            name: first.formatted_address || label,
+            name: first?.formatted_address || label,
             latitude: loc.lat,
             longitude: loc.lng,
           };
@@ -212,7 +218,16 @@ export async function computeCommuteRoute(params: {
       });
 
       if (res.ok) {
-        const data = (await res.json()) as any;
+        interface GoogleRoutesApiResponse {
+          routes?: Array<{
+            distanceMeters?: number;
+            duration?: string;
+            staticDuration?: string;
+            polyline?: { encodedPolyline?: string };
+            warnings?: string[];
+          }>;
+        }
+        const data = (await res.json()) as GoogleRoutesApiResponse;
         const route = data?.routes?.[0];
         if (route && typeof route.distanceMeters === 'number') {
           const distanceKm = Math.round((route.distanceMeters / 1000) * 100) / 100;

@@ -41,11 +41,11 @@ router.post('/', activityLimiter, async (req: Request, res: Response) => {
     const activity = await createActivity(userId, validation.sanitized);
     const activities = await listActivities(userId);
     return res.status(201).json({ activity, activities });
-  } catch (err: any) {
+  } catch (err: unknown) {
     return res.status(409).json({
       error: {
         code: 'DUPLICATE_OR_INVALID_ACTIVITY',
-        message: err?.message || 'Unable to log sustainable activity.',
+        message: err instanceof Error ? err.message : 'Unable to log sustainable activity.',
         retryable: false,
       },
     });

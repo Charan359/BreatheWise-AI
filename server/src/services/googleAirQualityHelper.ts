@@ -28,7 +28,29 @@ export function rgbToHex(color?: { red?: number; green?: number; blue?: number }
   return `#${[r, g, b].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('')}`;
 }
 
-export function normalizeIndexes(rawIndexes: any[] | undefined): {
+interface RawAirQualityIndex {
+  code?: string;
+  displayName?: string;
+  aqi?: number;
+  aqiDisplay?: string;
+  category?: string;
+  dominantPollutant?: string;
+  color?: { red?: number; green?: number; blue?: number };
+}
+
+interface RawPollutant {
+  code?: string;
+  displayName?: string;
+  fullName?: string;
+  concentration?: { value?: number | null; units?: string };
+  additionalInfo?: { sources?: string; effects?: string };
+}
+
+interface GoogleApiErrorBody {
+  error?: { message?: string };
+}
+
+export function normalizeIndexes(rawIndexes: RawAirQualityIndex[] | undefined): {
   indexes: AirQualityIndex[];
   primaryIndex: AirQualityIndex;
 } {
@@ -63,8 +85,8 @@ export function normalizeIndexes(rawIndexes: any[] | undefined): {
   return { indexes: list, primaryIndex: preferred };
 }
 
-export function normalizePollutants(rawPollutants: any[] | undefined): Pollutant[] {
-  const byCode = new Map<string, any>();
+export function normalizePollutants(rawPollutants: RawPollutant[] | undefined): Pollutant[] {
+  const byCode = new Map<string, RawPollutant>();
   for (const p of rawPollutants || []) {
     if (p?.code) {
       byCode.set(String(p.code).toLowerCase(), p);
@@ -102,7 +124,7 @@ export function normalizePollutants(rawPollutants: any[] | undefined): Pollutant
   });
 }
 
-export function normalizeHealthRecommendations(raw: any): HealthRecommendation {
+export function normalizeHealthRecommendations(raw: HealthRecommendation | undefined): HealthRecommendation {
   if (!raw) return {};
   return {
     generalPopulation: raw.generalPopulation,
@@ -144,7 +166,7 @@ export async function postGoogleAirQuality<T>(
       signal: controller.signal,
     });
 
-    const json: any = await response.json().catch(() => ({}));
+    const json = (await response.json().catch(() => ({}))) as GoogleApiErrorBody;
 
     if (!response.ok) {
       const upstreamMsg = json?.error?.message || `Google Air Quality API returned HTTP ${response.status}`;
@@ -186,11 +208,11 @@ export async function postGoogleAirQuality<T>(
     }
 
     return json as T;
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof GoogleAirQualityApiError) {
       throw err;
     }
-    if (err?.name === 'AbortError') {
+    if (err instanceof Error && err.name === 'AbortError') {
       throw new GoogleAirQualityApiError(504, {
         code: 'UPSTREAM_TIMEOUT',
         message: 'Air quality request timed out. Please retry.',
@@ -201,7 +223,7 @@ export async function postGoogleAirQuality<T>(
       code: 'UPSTREAM_ERROR',
       message: 'Network error while contacting Google Air Quality API.',
       retryable: true,
-      details: err?.message,
+      details: err instanceof Error ? err.message : 'Network error',
     });
   } finally {
     clearTimeout(timer);

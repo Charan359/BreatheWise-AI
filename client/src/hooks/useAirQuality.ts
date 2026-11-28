@@ -42,13 +42,13 @@ export function useAirQuality(historyHours = 24, forecastHours = 24) {
         setCurrent(currRes);
         setForecast(forecastRes);
         setHistory(histRes);
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (err instanceof AirQualityClientException) {
           setError(err.apiError);
         } else {
           setError({
             code: 'NETWORK_ERROR',
-            message: err?.message || 'Failed to load air quality data.',
+            message: err instanceof Error ? err.message : 'Failed to load air quality data.',
             retryable: true,
           });
         }

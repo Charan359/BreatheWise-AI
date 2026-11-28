@@ -9,6 +9,33 @@ import {
 
 const OPEN_METEO_AQ_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 
+interface OpenMeteoCurrentPayload {
+  current?: {
+    time?: string;
+    us_aqi?: number;
+    european_aqi?: number;
+    pm10?: number;
+    pm2_5?: number;
+    carbon_monoxide?: number;
+    nitrogen_dioxide?: number;
+    sulphur_dioxide?: number;
+    ozone?: number;
+  };
+}
+
+interface OpenMeteoHourlyPayload {
+  hourly?: {
+    time?: string[];
+    us_aqi?: Array<number | null>;
+    pm10?: Array<number | null>;
+    pm2_5?: Array<number | null>;
+    nitrogen_dioxide?: Array<number | null>;
+    ozone?: Array<number | null>;
+    sulphur_dioxide?: Array<number | null>;
+    carbon_monoxide?: Array<number | null>;
+  };
+}
+
 function aqiCategory(aqi: number): { category: string; hex: string; red: number; green: number; blue: number } {
   if (aqi <= 50) return { category: 'Good', hex: '#10B981', red: 0.06, green: 0.72, blue: 0.51 };
   if (aqi <= 100) return { category: 'Moderate', hex: '#F59E0B', red: 0.96, green: 0.62, blue: 0.04 };
@@ -84,7 +111,7 @@ export async function fetchOpenMeteoCurrent(
     throw new Error(`Open-Meteo returned HTTP ${res.status}`);
   }
 
-  const json = (await res.json()) as any;
+  const json = (await res.json()) as OpenMeteoCurrentPayload;
   const cur = json?.current;
   if (!cur || typeof cur.us_aqi !== 'number') {
     throw new Error('Open-Meteo current payload missing us_aqi');
@@ -162,7 +189,7 @@ export async function fetchOpenMeteoForecast(
 
   const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`Open-Meteo forecast HTTP ${res.status}`);
-  const json = (await res.json()) as any;
+  const json = (await res.json()) as OpenMeteoHourlyPayload;
   const h = json?.hourly;
   if (!h?.time || !Array.isArray(h.time)) throw new Error('Open-Meteo forecast missing hourly');
 
@@ -202,7 +229,7 @@ export async function fetchOpenMeteoHistory(
 
   const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`Open-Meteo history HTTP ${res.status}`);
-  const json = (await res.json()) as any;
+  const json = (await res.json()) as OpenMeteoHourlyPayload;
   const h = json?.hourly;
   if (!h?.time || !Array.isArray(h.time)) throw new Error('Open-Meteo history missing hourly');
 

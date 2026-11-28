@@ -144,8 +144,8 @@ export const ImpactTrackerPage: React.FC = () => {
       }
       resetForm();
       await loadAll();
-    } catch (err: any) {
-      setFormError(err?.message || 'Unable to save activity.');
+    } catch (err: unknown) {
+      setFormError(err instanceof Error ? err.message : 'Unable to save activity.');
     } finally {
       setSubmitting(false);
     }

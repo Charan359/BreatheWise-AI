@@ -25,11 +25,11 @@ router.get('/air-quality', analyticsLimiter, async (req: Request, res: Response)
       longitude: typeof lng === 'number' && Number.isFinite(lng) ? lng : undefined,
     });
     return res.json(data);
-  } catch (err: any) {
+  } catch (err: unknown) {
     return res.status(500).json({
       error: {
         code: 'ANALYTICS_ERROR',
-        message: err?.message || 'Failed to compute air quality analytics.',
+        message: err instanceof Error ? err.message : 'Failed to compute air quality analytics.',
         retryable: true,
       },
     });

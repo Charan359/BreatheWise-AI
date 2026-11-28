@@ -33,8 +33,8 @@ export const AiAssistantCard: React.FC<AiAssistantCardProps> = ({ airQuality }) 
         preferences: schedulePreferences,
       });
       setAiResponse(res.response);
-    } catch (err: any) {
-      setError(err?.message || 'Unable to fetch AI answer.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to fetch AI answer.');
     } finally {
       setIsLoading(false);
     }

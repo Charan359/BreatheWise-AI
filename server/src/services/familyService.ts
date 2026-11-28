@@ -65,7 +65,7 @@ function generateId(): string {
   }
 }
 
-export function validateCreateInput(input: any): {
+export function validateCreateInput(input: unknown): {
   valid: boolean;
   errors: string[];
   sanitized?: CreateFamilyMemberInput;
@@ -74,36 +74,37 @@ export function validateCreateInput(input: any): {
   if (!input || typeof input !== 'object') {
     return { valid: false, errors: ['Request body must be a JSON object.'] };
   }
+  const body = input as Record<string, unknown>;
 
-  const name = typeof input.name === 'string' ? input.name.trim() : '';
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
   if (!name || name.length < 1 || name.length > 50) {
     errors.push('Name is required and must be 1-50 characters.');
   }
 
-  const relation = typeof input.relation === 'string' ? input.relation.trim() : '';
+  const relation = typeof body.relation === 'string' ? body.relation.trim() : '';
   if (!relation || relation.length < 1 || relation.length > 30) {
     errors.push('Relation/role is required and must be 1-30 characters.');
   }
 
-  const ageGroup = input.ageGroup;
-  if (!VALID_AGE_GROUPS.includes(ageGroup)) {
+  const ageGroup = body.ageGroup;
+  if (!VALID_AGE_GROUPS.includes(ageGroup as AgeGroup)) {
     errors.push(`ageGroup must be one of: ${VALID_AGE_GROUPS.join(', ')}`);
   }
 
-  const activityPreferences = Array.isArray(input.activityPreferences)
-    ? input.activityPreferences.filter((a: string) => VALID_ACTIVITIES.includes(a as ActivityPreference))
+  const activityPreferences = Array.isArray(body.activityPreferences)
+    ? body.activityPreferences.filter((a: string) => VALID_ACTIVITIES.includes(a as ActivityPreference))
     : [];
 
-  const sensitivityLevel = VALID_SENSITIVITY.includes(input.sensitivityLevel)
-    ? input.sensitivityLevel
+  const sensitivityLevel = VALID_SENSITIVITY.includes(body.sensitivityLevel as 'Low' | 'Moderate' | 'High')
+    ? body.sensitivityLevel
     : 'Moderate';
 
   const hasRespiratorySensitivity =
-    typeof input.hasRespiratorySensitivity === 'boolean'
-      ? input.hasRespiratorySensitivity
+    typeof body.hasRespiratorySensitivity === 'boolean'
+      ? body.hasRespiratorySensitivity
       : false;
 
-  const notes = typeof input.notes === 'string' ? input.notes.trim().slice(0, 200) : '';
+  const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 200) : '';
 
   if (errors.length > 0) {
     return { valid: false, errors };
@@ -115,16 +116,16 @@ export function validateCreateInput(input: any): {
     sanitized: {
       name,
       relation,
-      ageGroup,
+      ageGroup: ageGroup as AgeGroup,
       activityPreferences: activityPreferences as ActivityPreference[],
-      sensitivityLevel,
+      sensitivityLevel: sensitivityLevel as 'Low' | 'Moderate' | 'High',
       hasRespiratorySensitivity,
       notes,
     },
   };
 }
 
-export function validateUpdateInput(input: any): {
+export function validateUpdateInput(input: unknown): {
   valid: boolean;
   errors: string[];
   sanitized?: UpdateFamilyMemberInput;
@@ -134,10 +135,11 @@ export function validateUpdateInput(input: any): {
     return { valid: false, errors: ['Request body must be a JSON object.'] };
   }
 
+  const body = input as Record<string, unknown>;
   const sanitized: UpdateFamilyMemberInput = {};
 
-  if (input.name !== undefined) {
-    const name = typeof input.name === 'string' ? input.name.trim() : '';
+  if (body.name !== undefined) {
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
     if (!name || name.length > 50) {
       errors.push('Name must be 1-50 characters.');
     } else {
@@ -145,8 +147,8 @@ export function validateUpdateInput(input: any): {
     }
   }
 
-  if (input.relation !== undefined) {
-    const relation = typeof input.relation === 'string' ? input.relation.trim() : '';
+  if (body.relation !== undefined) {
+    const relation = typeof body.relation === 'string' ? body.relation.trim() : '';
     if (!relation || relation.length > 30) {
       errors.push('Relation must be 1-30 characters.');
     } else {
@@ -154,37 +156,39 @@ export function validateUpdateInput(input: any): {
     }
   }
 
-  if (input.ageGroup !== undefined) {
-    if (!VALID_AGE_GROUPS.includes(input.ageGroup)) {
+  if (body.ageGroup !== undefined) {
+    if (!VALID_AGE_GROUPS.includes(body.ageGroup as AgeGroup)) {
       errors.push(`ageGroup must be one of: ${VALID_AGE_GROUPS.join(', ')}`);
     } else {
-      sanitized.ageGroup = input.ageGroup;
+      sanitized.ageGroup = body.ageGroup as AgeGroup;
     }
   }
 
-  if (input.activityPreferences !== undefined) {
-    sanitized.activityPreferences = Array.isArray(input.activityPreferences)
-      ? input.activityPreferences.filter((a: string) => VALID_ACTIVITIES.includes(a as ActivityPreference))
+  if (body.activityPreferences !== undefined) {
+    sanitized.activityPreferences = Array.isArray(body.activityPreferences)
+      ? body.activityPreferences.filter((a: unknown): a is ActivityPreference =>
+          typeof a === 'string' && VALID_ACTIVITIES.includes(a as ActivityPreference)
+        )
       : [];
   }
 
-  if (input.sensitivityLevel !== undefined) {
-    if (!VALID_SENSITIVITY.includes(input.sensitivityLevel)) {
+  if (body.sensitivityLevel !== undefined) {
+    if (!VALID_SENSITIVITY.includes(body.sensitivityLevel as 'Low' | 'Moderate' | 'High')) {
       errors.push(`sensitivityLevel must be one of: ${VALID_SENSITIVITY.join(', ')}`);
     } else {
-      sanitized.sensitivityLevel = input.sensitivityLevel;
+      sanitized.sensitivityLevel = body.sensitivityLevel as 'Low' | 'Moderate' | 'High';
     }
   }
 
-  if (input.hasRespiratorySensitivity !== undefined) {
+  if (body.hasRespiratorySensitivity !== undefined) {
     sanitized.hasRespiratorySensitivity =
-      typeof input.hasRespiratorySensitivity === 'boolean'
-        ? input.hasRespiratorySensitivity
+      typeof body.hasRespiratorySensitivity === 'boolean'
+        ? body.hasRespiratorySensitivity
         : false;
   }
 
-  if (input.notes !== undefined) {
-    sanitized.notes = typeof input.notes === 'string' ? input.notes.trim().slice(0, 200) : '';
+  if (body.notes !== undefined) {
+    sanitized.notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 200) : '';
   }
 
   if (errors.length > 0) {

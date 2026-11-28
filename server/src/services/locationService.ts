@@ -105,16 +105,24 @@ export async function searchLocations(query: string): Promise<{
       clearTimeout(timer);
 
       if (res.ok) {
-        const json: any = await res.json();
+        interface GoogleGeocodeResponse {
+          status?: string;
+          results?: Array<{
+            formatted_address?: string;
+            address_components?: Array<{ long_name?: string; types?: string[] }>;
+            geometry?: { location?: { lat?: number; lng?: number } };
+          }>;
+        }
+        const json = (await res.json()) as GoogleGeocodeResponse;
         if (json.status === 'OK' && Array.isArray(json.results) && json.results.length > 0) {
-          const mapped: LocationCoordinates[] = json.results.slice(0, 5).map((r: any) => {
+          const mapped: LocationCoordinates[] = json.results.slice(0, 5).map((r) => {
             const comps = r.address_components || [];
             const locality =
-              comps.find((c: any) => c.types?.includes('locality'))?.long_name ||
-              comps.find((c: any) => c.types?.includes('administrative_area_level_2'))?.long_name ||
+              comps.find((c) => c.types?.includes('locality'))?.long_name ||
+              comps.find((c) => c.types?.includes('administrative_area_level_2'))?.long_name ||
               trimmed;
-            const state = comps.find((c: any) => c.types?.includes('administrative_area_level_1'))?.long_name;
-            const country = comps.find((c: any) => c.types?.includes('country'))?.long_name;
+            const state = comps.find((c) => c.types?.includes('administrative_area_level_1'))?.long_name;
+            const country = comps.find((c) => c.types?.includes('country'))?.long_name;
 
             return {
               city: locality,

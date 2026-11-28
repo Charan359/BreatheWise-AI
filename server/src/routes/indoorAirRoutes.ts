@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { postAiIndoorGuidance } from '../controllers/aiController';
+import { getErrorMessage } from '../middleware/errorHandler';
 import { rateLimit } from '../middleware/rateLimit';
 import { gatherGroundedContext } from '../services/contextService';
 import { GeminiServiceError } from '../services/geminiService';
@@ -41,7 +42,7 @@ router.post('/room-analysis', indoorLimiter, async (req: Request, res: Response)
 
     const result = await generateRoomGuidance(roomType, ctx);
     return res.json(result);
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof GeminiServiceError) {
       return res.status(err.code === 'GEMINI_RATE_LIMITED' ? 429 : 502).json({
         error: { code: err.code, message: err.message, retryable: err.retryable },
@@ -50,7 +51,7 @@ router.post('/room-analysis', indoorLimiter, async (req: Request, res: Response)
     return res.status(500).json({
       error: {
         code: 'ROOM_ANALYSIS_ERROR',
-        message: err?.message || 'Failed to generate room-specific guidance.',
+        message: getErrorMessage(err, 'Failed to generate room-specific guidance.'),
         retryable: true,
       },
     });
@@ -78,7 +79,7 @@ router.post('/ventilation-guidance', indoorLimiter, async (req: Request, res: Re
 
     const result = await generateVentilationGuidance(ctx, validRoom);
     return res.json(result);
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof GeminiServiceError) {
       return res.status(err.code === 'GEMINI_RATE_LIMITED' ? 429 : 502).json({
         error: { code: err.code, message: err.message, retryable: err.retryable },
@@ -87,7 +88,7 @@ router.post('/ventilation-guidance', indoorLimiter, async (req: Request, res: Re
     return res.status(500).json({
       error: {
         code: 'VENTILATION_GUIDANCE_ERROR',
-        message: err?.message || 'Failed to generate ventilation guidance.',
+        message: getErrorMessage(err, 'Failed to generate ventilation guidance.'),
         retryable: true,
       },
     });

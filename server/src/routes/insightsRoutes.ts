@@ -17,7 +17,7 @@ router.get('/advanced', insightsLimiter, async (req: Request, res: Response) => 
 
     const result = await generateAdvancedInsights({ city, range, userId });
     return res.json(result);
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof GeminiServiceError) {
       return res.status(err.code === 'GEMINI_RATE_LIMITED' ? 429 : 502).json({
         error: { code: err.code, message: err.message, retryable: err.retryable },
@@ -26,7 +26,7 @@ router.get('/advanced', insightsLimiter, async (req: Request, res: Response) => 
     return res.status(500).json({
       error: {
         code: 'INSIGHTS_ERROR',
-        message: err?.message || 'Unable to generate advanced insights.',
+        message: err instanceof Error ? err.message : 'Unable to generate advanced insights.',
         retryable: true,
       },
     });
