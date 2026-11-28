@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
+    "lint": "tsc -b --noEmit",
+    "test": "node --test src/__tests__/clientServices.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

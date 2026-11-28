@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
+    "lint": "tsc -p tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters",
     "start": "node dist/index.js",
     "test": "tsx --test src/__tests__/airQuality.test.ts src/__tests__/aiIntelligence.test.ts src/__tests__/familyAndIndoor.test.ts src/__tests__/commuteAndImpact.test.ts src/__tests__/communityAndAnalytics.test.ts src/__tests__/securityAndIntegration.test.ts"
   },

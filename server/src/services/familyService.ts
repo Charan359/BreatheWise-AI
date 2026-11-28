@@ -1,5 +1,3 @@
-import mongoose from 'mongoose';
-
 // ─── Types ─────────────────────────────────────────────────────
 export type AgeGroup = 'Child' | 'Adult' | 'Senior';
 export type SensitivityLevel = 'Low' | 'Moderate' | 'High';
@@ -201,10 +199,6 @@ export function validateUpdateInput(input: unknown): {
 // ─── In-memory store (MongoDB-ready pattern) ──────────────────
 const memFamilyMembers = new Map<string, FamilyMemberRecord[]>();
 
-function isMongoConnected(): boolean {
-  return mongoose.connection.readyState === 1;
-}
-
 function getSessionKey(sessionId: string): string {
   return sessionId || 'default-session';
 }
@@ -348,7 +342,6 @@ export async function deleteFamilyMember(
   sessionId: string,
   memberId: string
 ): Promise<boolean> {
-  const key = getSessionKey(sessionId);
   const members = ensureDefaultFamily(sessionId);
   const idx = members.findIndex((m) => m.id === memberId);
   if (idx === -1) return false;
